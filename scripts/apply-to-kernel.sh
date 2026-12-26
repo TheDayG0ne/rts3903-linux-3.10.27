@@ -7,6 +7,8 @@ if [ -z "$KERNEL_SRC" ] || [ ! -d "$KERNEL_SRC" ]; then
 fi
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cp -r "$ROOT/src/arch/mips/rts3903" "$KERNEL_SRC/arch/mips/"
+mkdir -p "$KERNEL_SRC/arch/mips/include/asm/mach-rts3903"
+cp -r "$ROOT/src/arch/mips/include/asm/mach-rts3903/." "$KERNEL_SRC/arch/mips/include/asm/mach-rts3903/"
 cp "$ROOT/config/rts3903_defconfig" "$KERNEL_SRC/arch/mips/configs/rts3903_defconfig"
 
 # Minimal arch/mips integration (idempotent).

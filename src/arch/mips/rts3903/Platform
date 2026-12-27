@@ -1,0 +1,7 @@
+#
+# Realtek RTS3903 (RLX4181/Taroko) - WIP
+#
+platform-$(CONFIG_RTS3903)	+= rts3903/
+cflags-$(CONFIG_RTS3903)	+= -I$(srctree)/arch/mips/include/asm/mach-rts3903
+load-$(CONFIG_RTS3903)		:= 0xffffffff80010000
+entry-$(CONFIG_RTS3903)		:= 0xffffffff80010000

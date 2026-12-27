@@ -2,15 +2,27 @@
 #include <linux/platform_device.h>
 #include <linux/serial_8250.h>
 
+#include <asm/irq.h>
+
 static struct plat_serial8250_port rts3903_uart_data[] = {
 	{
-		/* WIP: base address placeholder; stock console is ttyS1@115200 */
-		.membase = (void __iomem *)0xb8102000,
-		.mapbase = 0x18102000,
-		.irq = 0,
-		.uartclk = 25000000,
+		/* UART0 - ttyS0 */
+		.mapbase = 0x18810000,
+		.irq = 0, /* TODO: wire INTC IRQ */
+		.uartclk = 24000000,
 		.iotype = UPIO_MEM,
-		.flags = UPF_BOOT_AUTOCONF | UPF_SKIP_TEST,
+		.flags = UPF_BOOT_AUTOCONF | UPF_SKIP_TEST | UPF_FIXED_TYPE,
+		.type = PORT_16550A,
+		.regshift = 2,
+	},
+	{
+		/* UART1 - ttyS1 (stock console) */
+		.mapbase = 0x18810100,
+		.irq = 0, /* TODO: wire INTC IRQ */
+		.uartclk = 24000000,
+		.iotype = UPIO_MEM,
+		.flags = UPF_BOOT_AUTOCONF | UPF_SKIP_TEST | UPF_FIXED_TYPE,
+		.type = PORT_16550A,
 		.regshift = 2,
 	},
 	{ },

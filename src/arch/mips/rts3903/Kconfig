@@ -1,13 +1,13 @@
 config RTS3903
 	bool "Realtek RTS3903 (RLX4181/Taroko) SoC"
-	select SYS_HAS_CPU_RLX4181
+	select SYS_HAS_CPU_MIPS32_R1
 	select SYS_SUPPORTS_32BIT_KERNEL
 	select SYS_SUPPORTS_LITTLE_ENDIAN
 	select SYS_SUPPORTS_ZBOOT
 	select DMA_NONCOHERENT
 	select IRQ_CPU
 	select BOOT_RAW
-	select USE_OF
+	select SYS_HAS_EARLY_PRINTK
 	help
-	  Realtek RTS3903 IP camera SoC (Lexra RLX4181/Taroko, MIPS32r1).
-	  WIP OpenIPC bring-up.
+	  Realtek RTS3903 IP camera SoC (Lexra RLX4181/Taroko, MIPS32r1-class).
+	  Minimal WIP bring-up for QEMU/stock-hardware experiments.

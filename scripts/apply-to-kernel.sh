@@ -6,25 +6,18 @@ if [ -z "$KERNEL_SRC" ] || [ ! -d "$KERNEL_SRC" ]; then
   exit 2
 fi
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# Platform overlay
 cp -r "$ROOT/src/arch/mips/rts3903" "$KERNEL_SRC/arch/mips/"
 mkdir -p "$KERNEL_SRC/arch/mips/include/asm/mach-rts3903"
 cp -r "$ROOT/src/arch/mips/include/asm/mach-rts3903/." "$KERNEL_SRC/arch/mips/include/asm/mach-rts3903/"
 cp "$ROOT/config/rts3903_defconfig" "$KERNEL_SRC/arch/mips/configs/rts3903_defconfig"
 
-# Minimal arch/mips integration (idempotent).
-KCFG="$KERNEL_SRC/arch/mips/Kconfig"
-MK="$KERNEL_SRC/arch/mips/Makefile"
-if ! grep -q "source \"arch/mips/rts3903/Kconfig\"" "$KCFG"; then
-  printf '\nsource "arch/mips/rts3903/Kconfig"\n' >> "$KCFG"
-fi
-if ! grep -q "platform-$(CONFIG_RTS3903)" "$MK"; then
-  cat >> "$MK" <<'EOF'
+# Core arch/mips files (WIP: full-file replacements based on vanilla 3.10.27)
+for f in arch/mips/Kconfig arch/mips/Kbuild.platforms arch/mips/Makefile arch/mips/mm/tlbex.c arch/mips/kernel/cpu-probe.c; do
+  mkdir -p "$KERNEL_SRC/$(dirname "$f")"
+  cp "$ROOT/src/$f" "$KERNEL_SRC/$f"
+done
 
-# Realtek RTS3903
-cflags-$(CONFIG_RTS3903) += -I$(srctree)/arch/mips/include/asm/mach-rts3903
-load-$(CONFIG_RTS3903)  := 0xffffffff80000000
-platform-$(CONFIG_RTS3903) += rts3903/
-EOF
-fi
-echo "Applied RTS3903 skeleton to $KERNEL_SRC"
-echo "NOTE: vanilla 3.10.27 lacks RLX4181/Taroko CPU support; RSDK kernel patches are still required."
+echo "Applied RTS3903 WIP to $KERNEL_SRC"
+echo "Build: export ARCH=mips CROSS_COMPILE=mips-linux-uclibc-; make rts3903_defconfig && make -j4 vmlinux"

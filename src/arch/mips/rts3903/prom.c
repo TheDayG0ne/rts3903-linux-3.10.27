@@ -41,7 +41,7 @@ void __init prom_init(void)
 
 	fw_init_cmdline();
 	if (arcs_cmdline[0] == '\0')
-		strlcpy(arcs_cmdline, "console=ttyS1,115200n8 lpj=500000", sizeof(arcs_cmdline));
+		strlcpy(arcs_cmdline, "console=ttyS0,115200n8 lpj=500000", sizeof(arcs_cmdline));
 }
 
 void __init prom_free_prom_memory(void)

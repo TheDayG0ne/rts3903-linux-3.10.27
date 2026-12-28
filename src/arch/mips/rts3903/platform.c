@@ -9,7 +9,7 @@ static struct plat_serial8250_port rts3903_uart_data[] = {
 		/* UART0 - ttyS0 */
 		.mapbase = 0x18810000,
 		.membase = (void __iomem *)0xb8810000,
-		.irq = 16 + 12,
+		.irq = 0,
 		.uartclk = 24000000,
 		.iotype = UPIO_MEM32,
 		.flags = UPF_BOOT_AUTOCONF | UPF_SKIP_TEST | UPF_FIXED_TYPE | UPF_FIXED_PORT,
@@ -20,7 +20,7 @@ static struct plat_serial8250_port rts3903_uart_data[] = {
 		/* UART1 - ttyS1 (stock console, QEMU serial_hd(0)) */
 		.mapbase = 0x18810100,
 		.membase = (void __iomem *)0xb8810100,
-		.irq = 16 + 13,
+		.irq = 0,
 		.uartclk = 24000000,
 		.iotype = UPIO_MEM32,
 		.flags = UPF_BOOT_AUTOCONF | UPF_SKIP_TEST | UPF_FIXED_TYPE | UPF_FIXED_PORT,

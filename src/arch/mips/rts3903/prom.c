@@ -3,6 +3,7 @@
 #include <linux/string.h>
 #include <linux/io.h>
 #include <asm/bootinfo.h>
+#include <asm/fw/fw.h>
 
 #define RTS3903_UART1_BASE	0xb8810100UL /* phys 0x18810100, KSEG1 */
 #define RTS3903_UART_REGSHIFT	2
@@ -19,9 +20,7 @@ static inline unsigned int uart_read(unsigned int reg)
 
 void prom_putchar(char c)
 {
-	/* LSR (5) bit 5 = THRE */
-	while ((uart_read(5) & 0x20) == 0)
-		;
+	/* WIP: don't poll THRE (qemu/driver conflicts during bring-up). */
 	uart_write(0, c);
 }
 
@@ -40,9 +39,9 @@ void __init prom_init(void)
 	/* 64MB RAM, single bank. */
 	add_memory_region(0, 64 << 20, BOOT_MEM_RAM);
 
-	/* Minimal default cmdline for QEMU bring-up. */
+	fw_init_cmdline();
 	if (arcs_cmdline[0] == '\0')
-		strlcpy(arcs_cmdline, "console=ttyS1,115200n8 earlycon ignore_loglevel loglevel=8", sizeof(arcs_cmdline));
+		strlcpy(arcs_cmdline, "console=ttyS1,115200n8 lpj=500000", sizeof(arcs_cmdline));
 }
 
 void __init prom_free_prom_memory(void)

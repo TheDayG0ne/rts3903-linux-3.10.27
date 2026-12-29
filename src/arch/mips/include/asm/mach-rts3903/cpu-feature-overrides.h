@@ -9,7 +9,7 @@
 #define cpu_has_tx39_cache	0
 #define cpu_has_fpu		0
 #define cpu_has_32fpr		0
-#define cpu_has_counter		0
+#define cpu_has_counter		1
 #define cpu_has_watch		0
 #define cpu_has_divec		0
 #define cpu_has_vce		0

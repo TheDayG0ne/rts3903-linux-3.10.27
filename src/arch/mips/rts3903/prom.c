@@ -36,12 +36,18 @@ void __init plat_mem_setup(void)
 
 void __init prom_init(void)
 {
-	/* 64MB RAM, single bank. */
-	add_memory_region(0, 64 << 20, BOOT_MEM_RAM);
+	/*
+	 * 64MB RAM, single bank. Keep PA 0x00000000-0x0000ffff out of the
+	 * allocator: the kernel text starts at PA 0x10000 but MIPS exception
+	 * vectors live at PA 0x0000 (VA 0x80000000). If bootmem hands PA 0 to
+	 * userspace, the loaded ELF overwrites the TLB refill/general exception
+	 * handlers and userspace bring-up dies in an RI loop.
+	 */
+	add_memory_region(0x10000, (64 << 20) - 0x10000, BOOT_MEM_RAM);
 
 	fw_init_cmdline();
 	if (arcs_cmdline[0] == '\0')
-		strlcpy(arcs_cmdline, "console=ttyS0,115200n8 lpj=500000", sizeof(arcs_cmdline));
+		strlcpy(arcs_cmdline, "console=ttyS0,115200n8 lpj=3913728", sizeof(arcs_cmdline));
 }
 
 void __init prom_free_prom_memory(void)

@@ -498,7 +498,8 @@ static inline void cpu_probe_legacy(struct cpuinfo_mips *c, unsigned int cpu)
 		c->cputype = CPU_RLX4181;
 		__cpu_name[cpu] = "Realtek Lexra RLX4181";
 		set_isa(c, MIPS_CPU_ISA_M32R1);
-		c->options = MIPS_CPU_TLB | MIPS_CPU_RLX4181_CACHE;
+		/* qemu-bench bring-up: expose CP0 count/compare so r4k timer works */
+		c->options = MIPS_CPU_TLB | MIPS_CPU_RLX4181_CACHE | MIPS_CPU_COUNTER;
 		c->tlbsize = 32;
 		break;
 	case PRID_IMP_R5000:

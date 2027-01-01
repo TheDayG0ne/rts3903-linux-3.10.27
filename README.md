@@ -1,6 +1,6 @@
 # RTS3903 Linux kernel (WIP, own sources)
 
-This repository contains a WIP Linux 3.10.27 kernel bring-up for **Realtek RTS3903** (Lexra/Taroko RLX4181, MIPS32r1) used in PS-Link PST-G90B / P03RT2H1N-V1.1.
+This repository contains a WIP Linux 3.10.27 kernel bring-up for **Realtek RTS3903** (Realtek RX5281/Taroko (PRId 0xdc02, MIPS32r1; earlier WIP naming used RLX4181)) used in PS-Link PST-G90B / P03RT2H1N-V1.1.
 
 Base: vanilla Linux **3.10.27** (matches stock firmware).  
 Goal: OpenIPC-compatible own kernel for RTS3903 (same 3.10.x line as OpenIPC MIPS ports).
@@ -17,7 +17,7 @@ What is here:
 
 ## Hardware (from stock dump)
 
-- SoC: Realtek RTS3903, CPU Lexra/Taroko RLX4181 (PRID 0xdc02, MIPS32r1)
+- SoC: Realtek RTS3903, CPU Realtek RX5281/Taroko (PRId 0xdc02, MIPS32r1)
 - RAM: 64 MB
 - SPI NOR: 8 MB (m25p80, dual/quad, `rts-quadspi.channels=dual`)
 - UART: 8250, console `ttyS1,115200`
@@ -35,7 +35,7 @@ Requires Realtek RSDK 4.8.5 (3.10/uClibc 0.9.33, MIPS32r1) or compatible OpenIPC
 
 ## Needed
 
-- RLX4181/Taroko CPU support in Linux 3.10 (arch/mips) or compatibility layer.
+- RX5281/Taroko CPU support in Linux 3.10 (arch/mips) or compatibility layer (naming corrected from early RLX4181 WIP label).
 - RTS3903 platform: memory map, INTC, timer/clocksource, UART, GPIO.
 - RTS quad-SPI NOR controller driver (`rts3903-qspi` / `rts_quadspi`).
 - MTD partitions / boot from stock layout.

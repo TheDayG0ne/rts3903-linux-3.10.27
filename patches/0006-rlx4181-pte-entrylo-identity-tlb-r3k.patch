@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Evgeniy Struchkov <me@thedayg0ne.ru>
+Date: Sat, 2 Jan 2027 00:00:00 +0000
+Subject: [PATCH] rts3903: use R3000 EntryLo identity + tlb-r3k for RLX4181/RX5281
+
+RLX4181/RX5281 uses an R3000-style TLB: EntryLo PFN is at bits 31:12 and
+G/V/D/U at bits 8-11, same layout as the Linux R3000 PTE used by this port.
+Using the generic R4000 pte_to_entrylo() (pte >> _PAGE_GLOBAL_SHIFT) corrupts
+PFN (e.g. 0x03478003 -> 0x00034780, PFN 0x3478 becomes 0x34) and fabricates
+flags from PFN bits, causing wrong user mappings in QEMU.
+
+Also select tlb-r3k.o (single-entry software TLB ops, raw pte_val()) instead of
+tlb-r4k.o (R4000 paired EntryLo/EntryLo1 + pte_to_entrylo()).
+
+Confirmed on qemu-bench (rts3903): tiny static init and busybox/uClibc initramfs
+reach userspace with correct mapping; stock RTS3903 dump still boots.
+
+Note: real RTS3903 CPU core is Realtek RX5281 (PRId 0xdc02 / Taroko); earlier
+RLX4181 naming in this WIP overlay is historical.
+
+---
+ arch/mips/include/asm/pgtable-bits.h | 5 +++++
+ arch/mips/mm/Makefile                 | 2 +-
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/arch/mips/include/asm/pgtable-bits.h b/arch/mips/include/asm/pgtable-bits.h
+index 1111111..2222222 100644
+--- a/arch/mips/include/asm/pgtable-bits.h
++++ b/arch/mips/include/asm/pgtable-bits.h
+@@ -244,7 +244,12 @@ static inline uint64_t pte_to_entrylo(unsigned long pte_val)
+ 			((pte_val & (_PAGE_NO_EXEC | _PAGE_NO_READ)) << sa);
+ 	}
+ 
++#if defined(CONFIG_CPU_R3000) || defined(CONFIG_CPU_TX39XX) || defined(CONFIG_CPU_RLX4181)
++	/* R3000/RLX/TX39xx PTE already has PFN and hw flags in EntryLo format. */
++	return pte_val;
++#else
+ 	return pte_val >> _PAGE_GLOBAL_SHIFT;
++#endif
+ }
+ #endif
+ 
+diff --git a/arch/mips/mm/Makefile b/arch/mips/mm/Makefile
+index 3333333..4444444 100644
+--- a/arch/mips/mm/Makefile
++++ b/arch/mips/mm/Makefile
+@@ -16,7 +16,7 @@ obj-$(CONFIG_CPU_R4K_CACHE_TLB) += c-r4k.o cex-gen.o tlb-r4k.o
+ obj-$(CONFIG_CPU_R3000)		+= c-r3k.o tlb-r3k.o
+ obj-$(CONFIG_CPU_TX39XX)	+= c-tx39.o tlb-r3k.o
+ obj-$(CONFIG_CPU_SB1)		+= c-r4k.o cerr-sb1.o cex-sb1.o tlb-r4k.o
+-obj-$(CONFIG_CPU_RLX4181)	+= c-rlx4181.o cex-gen.o tlb-r4k.o
++obj-$(CONFIG_CPU_RLX4181)	+= c-rlx4181.o cex-gen.o tlb-r3k.o
+ obj-$(CONFIG_CPU_CAVIUM_OCTEON) += c-octeon.o cex-oct.o tlb-r4k.o
+ obj-$(CONFIG_CACHE_CAVIUM_OCTEON) += c-octeon.o
+ obj-$(CONFIG_CAVIUM_OCTEON_CVMSEG_SIZE) += c-octeon.o

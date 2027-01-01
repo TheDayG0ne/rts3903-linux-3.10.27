@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Evgeniy Struchkov <me@thedayg0ne.ru>
+Date: Fri, 1 Jan 2027 11:10:00 +0700
+Subject: [PATCH] MIPS: RTS3903: do not reserve RAM below initrd end
+
+QEMU direct-boot can place the initramfs near the top of RAM. Using
+initrd_end as bootmem reserved_end makes the whole low RAM below initrd
+look reserved, leaving mem_map unavailable and causing an early TLB
+panic. Keep initrd reservation in finalize_initrd() and reserve only the
+kernel image.
+
+Signed-off-by: Evgeniy Struchkov <me@thedayg0ne.ru>
+---
+ arch/mips/kernel/setup.c | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/arch/mips/kernel/setup.c b/arch/mips/kernel/setup.c
+index 1111111..2222222 100644
+--- a/arch/mips/kernel/setup.c
++++ b/arch/mips/kernel/setup.c
+@@ -303,8 +303,15 @@ static void __init bootmem_init(void)
+ 	 * Init any data related to initrd. It's a nop if INITRD is
+ 	 * not selected. Once that done we can determine the low bound
+ 	 * of usable memory.
++	 *
++	 * RTS3903/qemu bring-up: don't fold initrd_end into reserved_end.
++	 * QEMU may place initrd near top of RAM; using it as the lower bound
++	 * would mark the whole RAM below initrd as reserved.
+ 	 */
+ 	init_initrd();
+-	reserved_end = max(reserved_end, (unsigned long)PFN_UP(__pa(initrd_end)));
++	reserved_end = (unsigned long) PFN_UP(__pa_symbol(&_end));
+ 
+ 	/*
+ 	 * max_low_pfn is not a number of pages. The number of pages

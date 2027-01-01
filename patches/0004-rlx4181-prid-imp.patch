@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Evgeniy Struchkov <me@thedayg0ne.ru>
+Date: Fri, 1 Jan 2027 11:10:00 +0700
+Subject: [PATCH] MIPS: RLX: fix RLX4181 PRId implementation value
+
+Real RTS3903/RTS3901 reports PRId 0x0000dc02 (implementation 0xdc00,
+revision 0x02). The previous 0xcd00 value prevented cpu_probe from
+recognizing the Lexra/Taroko core on QEMU bring-up.
+
+Signed-off-by: Evgeniy Struchkov <me@thedayg0ne.ru>
+---
+ arch/mips/include/asm/cpu.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/mips/include/asm/cpu.h b/arch/mips/include/asm/cpu.h
+index 1111111..2222222 100644
+--- a/arch/mips/include/asm/cpu.h
++++ b/arch/mips/include/asm/cpu.h
+@@ -69,7 +69,7 @@
+ #define PRID_IMP_RM7000		0x2700
+ #define PRID_IMP_NEVADA		0x2800		/* RM5260 ??? */
+ #define PRID_IMP_RM9000		0x3400
+ #define PRID_IMP_LOONGSON1	0x4200
+-#define PRID_IMP_RLX4181		0xcd00
++#define PRID_IMP_RLX4181		0xdc00 /* Lexra RLX4181/Taroko (PRId 0x0000dc02) */
+ #define PRID_IMP_R5432		0x5400
+ #define PRID_IMP_R5500		0x5500
+ #define PRID_IMP_LOONGSON2	0x6300

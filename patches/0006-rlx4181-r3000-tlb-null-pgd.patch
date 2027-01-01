@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Evgeniy Struchkov <me@thedayg0ne.ru>
+Date: Fri, 1 Jan 2027 20:30:00 +0700
+Subject: [PATCH] rlx4181: guard R3000 TLB handlers against missing pgd entry
+
+On RLX4181/R3000-style TLB handlers, a missing pgd entry caused the refill
+handler to load a PTE from a bogus low address and take a nested TLB miss
+with EXL already set, looping on the general exception vector. The load/store
+TLB handlers had the same issue in the page-table walk.
+
+Treat a non-kernel/NULL pgd entry as an invalid PTE so the normal slow path
+(do_page_fault) can allocate the page table instead of faulting in the TLB
+handler itself.
+---
+ arch/mips/mm/tlbex.c | 34 ++++++++++++++++++++++++++--------
+ 1 file changed, 26 insertions(+), 8 deletions(-)
+
+--- /home/thedayg0ne/work/rts3903-kernel/src/arch/mips/mm/tlbex.c	2026-12-28 01:45:41.726924148 +0700
++++ /tmp/opencode/tlbex_fixed.c	2027-01-01 21:06:04.774618204 +0700
+@@ -424,7 +424,11 @@
+ 	uasm_i_mfc0(&p, K0, C0_CONTEXT);
+ 	uasm_i_lw(&p, K1, 0, K1); /* cp0 delay */
+ 	uasm_i_andi(&p, K0, K0, 0xffc); /* load delay */
+-	uasm_i_addu(&p, K1, K1, K0);
++	/* If pgd entry is missing/non-kernel, install invalid PTE so slow path runs. */
++	uasm_i_bltz(&p, K1, 12);
++	uasm_i_addu(&p, K1, K1, K0); /* delay slot */
++	uasm_i_b(&p, 8);
++	uasm_i_addu(&p, K0, 0, 0); /* delay slot: invalid pte */
+ 	uasm_i_lw(&p, K0, 0, K1);
+ 	uasm_i_nop(&p); /* load delay */
+ 	uasm_i_mtc0(&p, K0, C0_ENTRYLO0);
+@@ -1738,7 +1742,11 @@
+ 	uasm_i_mfc0(p, pte, C0_CONTEXT);
+ 	uasm_i_lw(p, ptr, 0, ptr); /* cp0 delay */
+ 	uasm_i_andi(p, pte, pte, 0xffc); /* load delay */
+-	uasm_i_addu(p, ptr, ptr, pte);
++	/* If pgd entry is missing/non-kernel, use invalid pte so slow path runs. */
++	uasm_i_bltz(p, ptr, 12);
++	uasm_i_addu(p, ptr, ptr, pte); /* delay slot */
++	uasm_i_b(p, 8);
++	uasm_i_addu(p, pte, 0, 0); /* delay slot: invalid pte */
+ 	uasm_i_lw(p, pte, 0, ptr);
+ 	uasm_i_tlbp(p); /* load delay */
+ }
+@@ -2179,6 +2187,7 @@
+ 	case CPU_TX3912:
+ 	case CPU_TX3922:
+ 	case CPU_TX3927:
++	case CPU_RLX4181:
+ #ifndef CONFIG_MIPS_PGD_C0_CONTEXT
+ 		if (cpu_has_local_ebase)
+ 			build_r3000_tlb_refill_handler();

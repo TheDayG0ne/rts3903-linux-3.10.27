@@ -10,3 +10,5 @@ AI agents working in this repository **must always use subagents** (task/subagen
 - **Practice:** give each subagent a clear scope and expected output; avoid duplicating work; summarize results before acting.
 
 Keep changes minimal, do not revert unrelated dirty work, and verify before committing.
+
+- NEVER redirect console output (no `| tail`, `| head`, `> file` to hide output, no silent backgrounding). Run builds/commands in foreground with full visible output so hangs/failures are visible.

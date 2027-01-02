@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Evgeniy Struchkov <me@thedayg0ne.ru>
+Date: Sat, 2 Jan 2027 00:00:00 +0000
+Subject: [PATCH] rts3903/rx5281: flush dcache before icache; avoid ULS in unaligned fixup
+
+RX5281 (Realtek/Taroko, RTS3903) uses CCTL whole-cache ops. The icache range
+flush only invalidated I-cache, leaving generated TLB handlers (written to
+D-cache) stale as zeros. This caused TLB Mod exceptions to vector to handle_tlbm
+but execute stale code (hang / jump to data). Fix by writing back D-cache before
+I-cache invalidate.
+
+Also replace LE lwl/lwr/swl/swr unaligned-emulation macros with byte-wise
+__get_user/__put_user sequences for the no-ULS RX5281 path (vendor RLX kernel
+uses byte fallback when CONFIG_CPU_HAS_ULS is absent).
+
+Tested in qemu-bench (rts3903): own kernel boots to userspace; static init and
+busybox/uClibc processes execute (TLB faults serviced).
+
+---
+ arch/mips/kernel/unaligned.c | 22 ++++++++++++++++++----
+ arch/mips/mm/c-rx5281.c      |  3 ++-
+ 2 files changed, 20 insertions(+), 5 deletions(-)
+diff --git a/arch/mips/mm/c-rx5281.c b/arch/mips/mm/c-rx5281.c
+index 1111111..2222222 100644
+--- a/arch/mips/mm/c-rx5281.c
++++ b/arch/mips/mm/c-rx5281.c
+@@ -75,6 +75,7 @@ static void rx5281_flush_icache_range(unsigned long start, unsigned long end)
+ {
+ 	unsigned long flags;
+ 
++	/* Write back D-cache before invalidating I-cache (generated handlers). */
+ 	local_irq_save(flags);
++	__rx5281_flush_dcache_internal();
+ 	__rx5281_flush_icache_internal();
+ 	local_irq_restore(flags);
+ }
+diff --git a/arch/mips/kernel/unaligned.c b/arch/mips/kernel/unaligned.c
+index 3333333..4444444 100644
+--- a/arch/mips/kernel/unaligned.c
++++ b/arch/mips/kernel/unaligned.c
+@@ -286,23 +286,14 @@
+ #define     LoadW(addr, value, res)   \
+-		__asm__ __volatile__ (                      \
+-			"1:\tlwl\t%0, 3(%2)\n"              \
+-			"2:\tlwr\t%0, (%2)\n\t"             \
+-			"li\t%1, 0\n"                       \
+-			"3:\n\t"                            \
+-			".insn\n\t"                         \
+-			".section\t.fixup,\"ax\"\n\t"       \
+-			"4:\tli\t%1, %3\n\t"                \
+-			"j\t3b\n\t"                         \
+-			".previous\n\t"                     \
+-			".section\t__ex_table,\"a\"\n\t"    \
+-			STR(PTR)"\t1b, 4b\n\t"              \
+-			STR(PTR)"\t2b, 4b\n\t"              \
+-			".previous"                         \
+-			: "=&r" (value), "=r" (res)         \
+-			: "r" (addr), "i" (-EFAULT));
++	do { \
++		unsigned char __b0, __b1, __b2, __b3; \
++		res = __get_user(__b0, (unsigned char __user *)(addr)); \
++		if (!res) res = __get_user(__b1, (unsigned char __user *)(addr) + 1); \
++		if (!res) res = __get_user(__b2, (unsigned char __user *)(addr) + 2); \
++		if (!res) res = __get_user(__b3, (unsigned char __user *)(addr) + 3); \
++		(value) = (unsigned int)__b0 | ((unsigned int)__b1 << 8) | ((unsigned int)__b2 << 16) | ((unsigned int)__b3 << 24); \
++	} while (0)
+ 
+ #define     LoadHWU(addr, value, res) \
+@@ -378,23 +369,14 @@
+ #define     StoreW(addr, value, res)  \
+-		__asm__ __volatile__ (                      \
+-			"1:\tswl\t%1, 3(%2)\n"              \
+-			"2:\tswr\t%1, (%2)\n\t"             \
+-			"li\t%0, 0\n"                       \
+-			"3:\n\t"                            \
+-			".insn\n\t"                         \
+-			".section\t.fixup,\"ax\"\n\t"       \
+-			"4:\tli\t%0, %3\n\t"                \
+-			"j\t3b\n\t"                         \
+-			".previous\n\t"                     \
+-			".section\t__ex_table,\"a\"\n\t"    \
+-			STR(PTR)"\t1b, 4b\n\t"              \
+-			STR(PTR)"\t2b, 4b\n\t"              \
+-			".previous"                         \
+-		: "=r" (res)                                \
+-		: "r" (value), "r" (addr), "i" (-EFAULT));
++	do { \
++		unsigned int __v = (unsigned int)(value); \
++		res = __put_user((unsigned char)(__v), (unsigned char __user *)(addr)); \
++		if (!res) res = __put_user((unsigned char)(__v >> 8), (unsigned char __user *)(addr) + 1); \
++		if (!res) res = __put_user((unsigned char)(__v >> 16), (unsigned char __user *)(addr) + 2); \
++		if (!res) res = __put_user((unsigned char)(__v >> 24), (unsigned char __user *)(addr) + 3); \
++	} while (0)
